@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taquería JM — Menú de muestra</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fff8f0;color:#241611}
+  header{background:#7a1f14;color:#fff;padding:28px 18px;text-align:center}
+  header h1{margin:0;font-size:34px} header p{margin:6px 0 0;opacity:.9}
+  .demo{display:inline-block;background:#ffb703;color:#241611;font-weight:700;border-radius:999px;padding:4px 12px;margin-top:12px;font-size:13px}
+  main{max-width:720px;margin:0 auto;padding:16px 14px 120px}
+  h2{margin:26px 0 10px;font-size:22px}
+  .item{display:flex;justify-content:space-between;gap:12px;background:#fff;border:1px solid #f0ddcb;border-radius:14px;padding:14px;margin:10px 0}
+  .item b{font-size:17px}.item small{display:block;color:#7a675a;margin-top:3px}
+  .price{font-weight:800;white-space:nowrap}
+  .controls{display:flex;align-items:center;gap:8px;margin-top:10px}
+  button{border:0;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer}
+  .add{background:#c0391b;color:#fff}.qty{background:#f3e2d3;color:#241611;min-width:38px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ead9c8;padding:12px;display:flex;gap:10px;justify-content:center}
+  .bar button{font-size:16px;padding:13px 18px}
+  #wa{background:#1faa55;color:#fff}#ver{background:#241611;color:#fff}
+  #pedido{display:none;background:#fff;border:1px solid #f0ddcb;border-radius:14px;padding:14px;margin-top:18px;white-space:pre-line}
+  footer{text-align:center;color:#7a675a;font-size:13px;padding:10px 18px 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Taquería JM</h1>
+  <p>Tacos, vampiros, mulitas y combos</p>
+  <span class="demo">Menú de muestra</span>
+  <p>Horario de muestra: 6:00 pm – 12:00 am</p>
+</header>
+<main id="menu"></main>
+<div class="bar">
+  <button id="ver" type="button">Ver pedido · $0 MXN</button>
+  <button id="wa" type="button">Pedir por WhatsApp</button>
+</div>
+<footer>Menú de muestra para Taquería JM. Platillos, precios en pesos mexicanos (MXN) y horario son de ejemplo: se ajustan con los datos reales del negocio antes de publicarlo.</footer>
+<script>
+// ===== CONFIGURACIÓN DEL NEGOCIO (cambiar aquí) =====
+const WHATSAPP_NEGOCIO = "526677515641"; // Taquería JM, con código de país
+const NOMBRE_NEGOCIO = "Taquería JM";
+
+const MENU = [
+  ["Tacos", [
+    ["Taco de asada", 35, "Carne asada, cebolla y cilantro"],
+    ["Taco de adobada", 32, "Adobada con piña"],
+    ["Taco de tripa", 40, "Tripa dorada"],
+    ["Taco al pastor", 33, "Pastor con piña"],
+    ["Taco de chorizo", 32, "Chorizo de la casa"],
+    ["Taco de cabeza", 38, "Cabeza suave"]
+  ]],
+  ["Especiales", [
+    ["Vampiro", 65, "Tortilla dorada con queso y asada"],
+    ["Mulita", 70, "Dos tortillas con queso y carne"],
+    ["Quesadilla", 55, "Queso con carne a elegir"],
+    ["Chorreada", 75, "Asiento, queso y carne"],
+    ["Papa loca", 85, "Papa rellena con carne y queso"],
+    ["Taco dorado", 45, "Doradito con queso"]
+  ]],
+  ["Combos", [
+    ["Combo individual", 99, "3 tacos y refresco"],
+    ["Combo pareja", 189, "6 tacos, 2 refrescos y guacamole"],
+    ["Combo familiar", 399, "12 tacos, 4 refrescos y extras"]
+  ]],
+  ["Bebidas y extras", [
+    ["Agua fresca 500 ml", 30, "Sabor del día"],
+    ["Agua fresca 1 L", 45, "Sabor del día"],
+    ["Refresco 600 ml", 28, "Frío"],
+    ["Guacamole", 35, "Porción"],
+    ["Queso extra", 20, "Porción"],
+    ["Tortillas extra", 15, "Orden"]
+  ]]
+];
+
+const carrito = new Map();
+const menuEl = document.getElementById("menu");
+
+MENU.forEach(([seccion, items]) => {
+  const h = document.createElement("h2"); h.textContent = seccion; menuEl.appendChild(h);
+  items.forEach(([nombre, precio, desc]) => {
+    const div = document.createElement("div"); div.className = "item";
+    div.innerHTML = `<div><b>${nombre}</b><small>${desc}</small>
+      <div class="controls"><button class="qty" data-resta="${nombre}">−</button>
+      <span id="c-${nombre}">0</span>
+      <button class="add" data-suma="${nombre}">Agregar +</button></div></div>
+      <div class="price">$${precio} MXN</div>`;
+    menuEl.appendChild(div);
+    carrito.set(nombre, {precio, cantidad: 0});
+  });
+});
+const pedidoEl = document.createElement("div"); pedidoEl.id = "pedido"; menuEl.appendChild(pedidoEl);
+
+function total(){ let t=0; carrito.forEach(v=>t+=v.precio*v.cantidad); return t; }
+function pintar(){
+  carrito.forEach((v,n)=>{ document.getElementById("c-"+n).textContent = v.cantidad; });
+  document.getElementById("ver").textContent = `Ver pedido · $${total()} MXN`;
+  const lineas = [];
+  carrito.forEach((v,n)=>{ if(v.cantidad) lineas.push(`${v.cantidad} × ${n} — $${v.precio*v.cantidad} MXN`); });
+  pedidoEl.textContent = lineas.length ? "Tu pedido\n" + lineas.join("\n") + `\nTotal: $${total()} MXN` : "Tu pedido está vacío.";
+}
+document.addEventListener("click", e => {
+  const suma = e.target.dataset.suma, resta = e.target.dataset.resta;
+  if(suma) carrito.get(suma).cantidad++;
+  if(resta && carrito.get(resta).cantidad > 0) carrito.get(resta).cantidad--;
+  if(suma || resta) pintar();
+});
+document.getElementById("ver").onclick = () => {
+  pedidoEl.style.display = pedidoEl.style.display === "block" ? "none" : "block";
+  pintar(); pedidoEl.scrollIntoView({behavior:"smooth"});
+};
+document.getElementById("wa").onclick = () => {
+  if(!total()){ alert("Agregue al menos un platillo."); return; }
+  const lineas = [];
+  carrito.forEach((v,n)=>{ if(v.cantidad) lineas.push(`${v.cantidad} × ${n} — $${v.precio*v.cantidad} MXN`); });
+  const texto = `Hola ${NOMBRE_NEGOCIO}, quiero pedir:\n${lineas.join("\n")}\nTotal: $${total()} MXN`;
+  window.open(`https://wa.me/${WHATSAPP_NEGOCIO}?text=${encodeURIComponent(texto)}`, "_blank");
+};
+pintar();
+</script>
+</body>
+</html>
